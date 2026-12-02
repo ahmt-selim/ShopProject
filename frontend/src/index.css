@@ -242,60 +242,6 @@ a { color: inherit; text-decoration: none; }
 
 .content { flex: 1; padding: 20px; min-width: 0; }
 
-@media (max-width: 800px) {
-  .similar-section,
-  .similar-carousel-wrap,
-  .similar-carousel {
-    max-width: 100%;
-    min-width: 0;
-    width: 100%;
-  }
-  .similar-carousel {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
-  }
-  .similar-carousel::-webkit-scrollbar { display: none; }
-  .similar-card {
-    flex: 0 0 60vw;
-    max-width: 60vw;
-    min-width: 0;
-    flex-shrink: 0;
-    scroll-snap-align: start;
-  }
-  .similar-nav { display: none; }
-}
-
-/* Mobil (MUI sm altı) */
-@media (max-width: 600px) {
-  .similar-section,
-  .similar-carousel-wrap,
-  .similar-carousel {
-    max-width: 100%;
-    min-width: 0;
-    width: 100%;
-  }
-  .similar-carousel {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
-    min-width: 0;
-  }
-  .similar-carousel::-webkit-scrollbar { display: none; }
-  .similar-card {
-    flex: 0 0 60vw;
-    max-width: 60vw;
-    min-width: 0;
-    flex-shrink: 0;
-    scroll-snap-align: start;
-  }
-  .similar-nav { display: none; }
-}
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .pagination { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
 .pagination-nav { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; padding: 6px 8px; }
@@ -488,7 +434,7 @@ span.rev-thumb { cursor: default; }
 .order-review .rev-form { margin-top: 8px; }
 
 @media (max-width: 800px) {
-  .main { flex-direction: column; position: relative; }
+  .main { flex-direction: column; align-items: stretch; position: relative; }
   .sidebar {
     position: fixed; top: 60px; left: 0; width: max-content; min-width: 180px; max-width: 85vw; height: calc(100vh - 60px);
     border-right: 1px solid var(--border); border-bottom: none;
@@ -536,12 +482,12 @@ span.rev-thumb { cursor: default; }
   flex: 0 0 200px;
   min-width: 0;
   scroll-snap-align: start;
-  border: 1px solid #eee;
+  border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
   text-decoration: none;
-  color: inherit;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
 }
 .similar-card-img { position: relative; aspect-ratio: 4/3; overflow: hidden; }
 .similar-card-img img { width: 100%; height: 100%; object-fit: cover; }
@@ -554,7 +500,38 @@ span.rev-thumb { cursor: default; }
 .similar-nav {
   position: absolute; top: 40%; transform: translateY(-50%);
   z-index: 2; width: 32px; height: 32px; border-radius: 50%;
-  border: 1px solid #ddd; background: #fff; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
 }
-.similar-nav.left { left: -12px; }
-.similar-nav.right { right: -12px; }
+.similar-nav.left { left: 6px; }
+.similar-nav.right { right: 6px; }
+
+/* Benzer ürünler: yatay kaydırma (mobilde sayfa genişliğini büyütmez) */
+@media (max-width: 800px) {
+  .similar-section,
+  .similar-carousel-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .similar-carousel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+  }
+  .similar-carousel::-webkit-scrollbar { display: none; }
+  .similar-card {
+    flex: 0 0 45vw;
+    max-width: 200px;
+    min-width: 0;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+  .similar-nav { display: none; }
+}

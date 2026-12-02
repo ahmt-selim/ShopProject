@@ -88,7 +88,7 @@ export default function SimilarProductsCarousel({ productId }) {
                 <div className="similar-card-name">{p.name}</div>
                 <div className="card-price">
                   {p.listPrice && Number(p.listPrice) > Number(p.price) ? (
-                    <span style={{ textDecoration: 'line-through', color: '#999', marginRight: 6, fontSize: '0.85em' }}>
+                    <span style={{ textDecoration: 'line-through', color: 'var(--muted)', marginRight: 6, fontSize: '0.85em' }}>
                       {Number(p.listPrice).toLocaleString('tr-TR')} ₺
                     </span>
                   ) : null}
