@@ -65,7 +65,7 @@ export default function Header() {
           </button>
         )}
         {isAdmin && (
-          <Link to="/admin/products" className="icon-btn mobile-only" title="Yönetim Paneli" style={{ marginRight: 8 }}>
+          <Link to="/admin/products" className="icon-btn desktop-only" title="Yönetim Paneli" style={{ marginRight: 8 }}>
             <IconAdmin />
           </Link>
         )}
@@ -100,6 +100,7 @@ export default function Header() {
                 <button onClick={() => go('/account/addresses')}>Adreslerim</button>
                 <button onClick={() => go('/account/orders')}>Siparişlerim</button>
                 <button onClick={() => go('/account/support')}>Destek</button>
+                {isAdmin && <button onClick={() => go('/admin/products')}>Yönetim Paneli</button>}
                 <button className="danger" onClick={onLogout}>Çıkış Yap</button>
               </div>
             )}

@@ -225,6 +225,7 @@ a { color: inherit; text-decoration: none; }
 .mobile-only { display: none !important; }
 @media (max-width: 800px) {
   .mobile-only { display: inline-flex !important; }
+  .desktop-only { display: none !important; }
 }
 .sidebar-cat-search { width: 100%; padding: 8px 10px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); }
 .sidebar-filters { padding: 12px 14px; border-top: 1px solid var(--border, #e5e7eb); }
