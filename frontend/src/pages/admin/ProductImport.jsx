@@ -4,7 +4,7 @@ import { api } from '../../api/client';
 const FIELDS = [
   { key: 'name', label: 'Ürün Adı' },
   { key: 'description', label: 'Açıklama' },
-  { key: 'price', label: 'Fiyat', hint: '99.99 formatı' },
+  { key: 'price', label: 'Fiyat', hint: '99.99 veya 99,99' },
   { key: 'productCode', label: 'Ürün Kodu' },
   { key: 'barcode', label: 'Barkod' },
   { key: 'vatRate', label: 'KDV', hint: '0-100' },
@@ -35,6 +35,7 @@ export default function ProductImport() {
   const [msg, setMsg] = useState('');
   const [msgType, setMsgType] = useState('error');
   const [result, setResult] = useState(null);
+  const [finishedAt, setFinishedAt] = useState(null);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -107,6 +108,7 @@ export default function ProductImport() {
   const doImport = async () => {
     setMsg('');
     setResult(null);
+    setFinishedAt(null);
     if (!file && !selectedTemplate?.hasFile) {
       fail(selectedTemplate?.fileName
         ? 'Kayıtlı dosyanın kopyası sunucuda yok, lütfen dosyayı yeniden seçin.'
@@ -123,6 +125,7 @@ export default function ProductImport() {
         matchBy,
       });
       setResult(res);
+      setFinishedAt(new Date());
       load();
     } catch (err) {
       fail(err.message);
@@ -214,6 +217,9 @@ export default function ProductImport() {
                   {file?.name || selectedTemplate?.fileName ? 'Değiştir' : 'Dosya Seç'}
                 </button>
               </div>
+              {!file && selectedTemplate?.hasFile && (
+                <span className="muted">Yeni dosya seçmezseniz şablona kayıtlı son dosya kullanılır.</span>
+              )}
             </div>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <button className="hbtn primary" onClick={save}>Kaydet</button>
@@ -223,7 +229,18 @@ export default function ProductImport() {
           {result && (
             <div className={resultHasError ? 'error' : 'success'} style={{ marginTop: 12 }}>
               <strong>{resultHasError ? 'Hata Oluştu!' : 'Ürün aktarımı tamamlandı.'}</strong>
+              {finishedAt && (
+                <span className="muted">
+                  {' '}({finishedAt.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })})
+                </span>
+              )}
               <div>{result.imported} ürün eklendi, {result.updated || 0} ürün güncellendi</div>
+              {result.usedStoredFile && (
+                <div className="muted">
+                  Not: Yeni dosya seçilmediği için şablona kayıtlı son dosya aktarıldı. Excel dosyasını
+                  güncellediyseniz dosyayı yeniden seçip tekrar aktarın.
+                </div>
+              )}
               {resultHasError && (
                 <>
                   <div>{result.skipped} satır atlandı:</div>

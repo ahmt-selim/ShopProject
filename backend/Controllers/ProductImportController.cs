@@ -36,8 +36,9 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
         }
 
         // Dosya kaynağı: yeni yüklenen dosya öncelikli, yoksa şablonun kayıtlı kopyası kullanılır.
+        var fileAttached = file is not null && file.Length > 0;
         byte[] bytes;
-        if (file is not null && file.Length > 0)
+        if (fileAttached)
         {
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
             if (ext is not ".xlsx" and not ".xls")
@@ -117,9 +118,9 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
             string Cell(string field)
             {
                 if (field == "imageUrls")
-                    return string.Join(",", imageCols.Select(c => ws.Cell(r, c).GetString().Trim())
+                    return string.Join(",", imageCols.Select(c => CellText(ws.Cell(r, c)))
                         .Where(s => !string.IsNullOrWhiteSpace(s)));
-                return cols.TryGetValue(field, out var c) ? ws.Cell(r, c).GetString().Trim() : "";
+                return cols.TryGetValue(field, out var c) ? CellText(ws.Cell(r, c)) : "";
             }
 
             // Hata mesajında hangi satırın hangi eşleşme değeriyle patladığı görünsün.
@@ -137,8 +138,8 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
                     var price = 0m;
                     if (!string.IsNullOrWhiteSpace(priceRaw))
                     {
-                        if (!decimal.TryParse(priceRaw, NumberStyles.Any, CultureInfo.InvariantCulture, out price) || price < 0)
-                            throw new Exception("Fiyat geçersiz (örn. 99.99).");
+                        if (!TryParseDecimalText(priceRaw, out price) || price < 0)
+                            throw new Exception("Fiyat geçersiz (örn. 99.99 veya 99,99).");
                     }
                     var stock = 0;
                     var stockRaw = Cell("stock");
@@ -151,7 +152,7 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
                     var vatRaw = Cell("vatRate");
                     if (!string.IsNullOrWhiteSpace(vatRaw))
                     {
-                        if (!decimal.TryParse(vatRaw, NumberStyles.Any, CultureInfo.InvariantCulture, out vat) || vat is < 0 or > 100)
+                        if (!TryParseDecimalText(vatRaw, out vat) || vat is < 0 or > 100)
                             throw new Exception("KDV 0-100 arasında olmalı.");
                     }
 
@@ -191,8 +192,8 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
                     var priceRaw = Cell("price");
                     if (cols.ContainsKey("price") && !string.IsNullOrWhiteSpace(priceRaw))
                     {
-                        if (!decimal.TryParse(priceRaw, NumberStyles.Any, CultureInfo.InvariantCulture, out var price) || price < 0)
-                            throw new Exception("Fiyat geçersiz (örn. 99.99).");
+                        if (!TryParseDecimalText(priceRaw, out var price) || price < 0)
+                            throw new Exception("Fiyat geçersiz (örn. 99.99 veya 99,99).");
                         existing.Price = price;
                     }
                     if (cols.ContainsKey("productCode") && match != "productCode")
@@ -202,7 +203,7 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
                     var vatRaw = Cell("vatRate");
                     if (cols.ContainsKey("vatRate") && !string.IsNullOrWhiteSpace(vatRaw))
                     {
-                        if (!decimal.TryParse(vatRaw, NumberStyles.Any, CultureInfo.InvariantCulture, out var vat) || vat is < 0 or > 100)
+                        if (!TryParseDecimalText(vatRaw, out var vat) || vat is < 0 or > 100)
                             throw new Exception("KDV 0-100 arasında olmalı.");
                         existing.VatRate = vat;
                     }
@@ -250,7 +251,15 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
             }
         }
 
-        return Ok(new { imported = inserted, updated, skipped = errors.Count, errors });
+        return Ok(new
+        {
+            imported = inserted,
+            updated,
+            skipped = errors.Count,
+            errors,
+            // Yeni dosya gönderilmediyse şablondaki eski kopya aktarılmıştır; UI bunu uyarı olarak gösterir.
+            usedStoredFile = !fileAttached && template is not null,
+        });
     }
 
     private Product? FindProduct(string match, string raw)
@@ -261,6 +270,42 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
             "barcode" => db.Products.FirstOrDefault(p => p.Barcode == raw),
             _ => db.Products.FirstOrDefault(p => p.ProductCode == raw),
         };
+    }
+
+    // Hücre metni kültürden bağımsız okunur: sayısal hücre GetString() ile tr-TR'de
+    // "2499,99" döndüğü için invariant parse fiyatı 100 katına çıkarıyordu.
+    private static string CellText(IXLCell cell) =>
+        cell.DataType == XLDataType.Number
+            ? cell.GetDouble().ToString(CultureInfo.InvariantCulture)
+            : cell.GetString().Trim();
+
+    // Fiyat/KDV metin olarak girilmişse hem "99.99" hem "2.499,99" / "₺2.499,99 TL"
+    // biçimlerini kabul eder. Son ayırıcı ondalık kabul edilir.
+    private static bool TryParseDecimalText(string raw, out decimal value)
+    {
+        value = 0m;
+        var cleaned = new string(raw.Where(c => char.IsDigit(c) || c is '.' or ',' or '-' or '+').ToArray());
+        if (cleaned.Length == 0) return false;
+
+        var lastDot = cleaned.LastIndexOf('.');
+        var lastComma = cleaned.LastIndexOf(',');
+        string text;
+        if (lastDot >= 0 && lastComma >= 0)
+        {
+            var decimalSep = lastDot > lastComma ? '.' : ',';
+            var groupSep = decimalSep == '.' ? ',' : '.';
+            text = cleaned.Replace(groupSep.ToString(), "").Replace(decimalSep, '.');
+        }
+        else if (lastComma >= 0)
+            text = cleaned.Count(c => c == ',') > 1 ? cleaned.Replace(",", "") : cleaned.Replace(',', '.');
+        else if (lastDot >= 0)
+            text = cleaned.Count(c => c == '.') > 1 ? cleaned.Replace(".", "") : cleaned;
+        else
+            text = cleaned;
+
+        return decimal.TryParse(text,
+            NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out value);
     }
 
     // İç içe exception zincirinin tamamı (örn. EF sarmalayıcı + SQLite sebebi).
