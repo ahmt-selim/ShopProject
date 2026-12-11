@@ -40,16 +40,17 @@ public class ProductImportController(AppDbContext db, IWebHostEnvironment env) :
         byte[] bytes;
         if (fileAttached)
         {
-            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            var uploaded = file!;
+            var ext = Path.GetExtension(uploaded.FileName).ToLowerInvariant();
             if (ext is not ".xlsx" and not ".xls")
                 return BadRequest(new { error = "Sadece .xlsx / .xls yüklenebilir." });
             using var ms = new MemoryStream();
-            await file.CopyToAsync(ms);
+            await uploaded.CopyToAsync(ms);
             bytes = ms.ToArray();
             if (template is not null)
             {
                 template.StoredFile = SaveTemplateFile(template.Id, ext, bytes);
-                template.FileName = Path.GetFileName(file.FileName);
+                template.FileName = Path.GetFileName(uploaded.FileName);
                 db.SaveChanges();
             }
         }
